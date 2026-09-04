@@ -26,6 +26,16 @@ SCENARIOS = {
         "primary_shelter_code": "SH-RVN-01",
         "responder_unit_code": "C-04",
     },
+    "Koshi_Basin": {
+        "headline": "DHM Nepal: 322.8mm/24h at Kathmandu Airport — Bagmati at 6.0m, Koshi Barrage releasing 5.6L cusecs, Roshi Khola cloudburst devastating Kavre.",
+        "rainfall_delta": 120.0,  # extreme cloudburst — 24h rainfall was itself already 322.8mm
+        "water_delta": 1.10,
+        "riverbank_zone_keywords": ["Bagmati", "Roshi Khola", "Koshi Barrage"],
+        "midlow_zone_keywords": ["Sunkoshi"],
+        "blocked_road_keywords": ["Araniko", "BP Koirala"],
+        "primary_shelter_code": "SH-KTM-TDK-01",
+        "responder_unit_code": "N-01",
+    },
 }
 
 

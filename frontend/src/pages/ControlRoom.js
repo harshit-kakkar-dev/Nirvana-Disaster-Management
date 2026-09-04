@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 
 export default function ControlRoom() {
-  const { district, simulationState, escalateDisaster, resetSimulation, isEscalating, lastError, setLastError } = useDistrict();
+  const { district, simulationState, escalateDisaster, resetSimulation, isEscalating, lastError, setLastError, districts } = useDistrict();
   const [zones, setZones] = useState([]);
   const [shelters, setShelters] = useState([]);
   const [roads, setRoads] = useState([]);
@@ -105,7 +105,9 @@ export default function ControlRoom() {
     }
   };
 
-  const mapCenter = district === "Cuttack" ? [20.47, 85.89] : [10.08, 76.33];
+  const districtMeta = districts?.find((d) => d.id === district);
+  const mapCenter = districtMeta?.center || (district === "Cuttack" ? [20.47, 85.89] : district === "Koshi_Basin" ? [27.55, 86.20] : [10.08, 76.33]);
+  const mapZoom = districtMeta?.zoom || (district === "Koshi_Basin" ? 9 : 12);
   const activeRoutesList = activeRoute ? [activeRoute.recommended, activeRoute.alternative].filter(Boolean) : [];
 
   return (
@@ -405,7 +407,7 @@ export default function ControlRoom() {
 
             <InteractiveGisMap
               center={mapCenter}
-              zoom={12}
+              zoom={mapZoom}
               zones={zones}
               shelters={shelters}
               roads={roads}
