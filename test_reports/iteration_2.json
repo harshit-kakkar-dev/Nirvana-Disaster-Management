@@ -1,0 +1,46 @@
+{
+  "summary": "Backend-only regression run against the public preview URL (38 pytest cases, /app/backend/tests/backend_test.py). Verified: login for all 3 demo accounts (200 + httpOnly cookie + /auth/me), RBAC guards on all state-changing endpoints, responder own-unit-only rule, live NDMA SACHET feed, 5 data-source statuses, live OSRM routing for both districts (>20 waypoint polylines), citizen status/GPS zone match/SOS->timeline, road block + reroute, shelter fill + reallocation, zone hazard update/recalc, Cuttack + Ernakulam escalate/reset, impact analytics, per-district timeline, no _id leakage, bcrypt $2b$ hashes, CORS allow-credentials, and JWT_SECRET fail-fast (verified by importing a copy of the backend with JWT_SECRET removed -> RuntimeError). 36/38 passed; 2 real defects found (no brute-force lockout; unknown-district escalation silently runs the Ernakulam scenario and leaves stale Ernakulam text in the Cuttack timeline).",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/simulation/escalate?district=<unknown>", "issue": "Unknown/mis-cased district returns 200 and silently falls back to the Ernakulam SCENARIOS entry (replanning_engine.py:33 `SCENARIOS.get(district, SCENARIOS['Ernakulam'])`). Calling ?district=Foo produced a 'success' response with 'Periyar River Basin ...' steps and wrote 5 bogus timeline rows + a simulation_state doc for district 'Foo'. Should validate district against the supported list and return 400/404. Same silent-fallback risk exists for all district query params (GET /api/zones?district=Foo -> 200 []).", "priority": "HIGH"},
+      {"endpoint": "POST /api/auth/login", "issue": "No brute-force lockout: 6 consecutive wrong-password attempts all return 401 (expected 423/429 after 5 per auth playbook). No attempt counter/lockout field on the user doc.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/timeline?district=Cuttack", "issue": "Contains a stale Ernakulam-worded event (id tl-sim-1-1788524469: 'Periyar River Basin rainfall increased by +65mm/hr...') stored under district Cuttack. POST /api/simulation/reset reseeds zones/shelters/roads/responders but never purges incident_timeline, so wrong/legacy simulation rows persist forever. Fix: purge simulation-generated timeline rows on reset (and delete this row)."},
+      {"endpoint": "startup seeding (server.py:94)", "issue": "Demo users are only inserted when db.users is completely empty; if a demo password is rotated in seed_data.py the existing user is never updated (playbook expects idempotent upsert of the admin/demo credentials)."},
+      {"endpoint": "GET /api/responders/me", "issue": "Any authenticated role (incl. citizen) can read the responder mission profile; falls back to `db.responder_units.find_one({})` and will 500/AttributeError if the collection is empty (`unit.get` on None). Consider role restriction + 404 when no unit exists."},
+      {"endpoint": "POST /api/data-sources/sync", "issue": "Accepts a Request but performs no auth check and no actual write; effectively an alias for GET /api/data-sources (misleading 'synced_at')."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/cleanup_test_pollution.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Validate the `district` query param against the supported district list (Ernakulam, Cuttack) in /api/simulation/escalate, /api/simulation/reset and the district-scoped GETs; return 400 instead of silently using the Ernakulam scenario.",
+    "Implement failed-login attempt counting + lockout (423/429 after 5 failures) as required by the auth playbook.",
+    "Purge simulation-generated incident_timeline rows for the district on /api/simulation/reset and delete the stale row tl-sim-1-1788524469 (Periyar text under district Cuttack).",
+    "Make demo-user seeding idempotent (upsert per email, refresh password_hash) instead of only seeding when users collection is empty.",
+    "Restrict /api/responders/me to admin/responder roles and return 404 when the caller has no unit instead of falling back to an arbitrary unit / risking None dereference."
+  ],
+  "critical_code_review_comments": [
+    "replanning_engine.execute_disaster_escalation defaults unknown districts to the Ernakulam scenario — a wrong-district API call fabricates a plausible but incorrect emergency log; fail loudly instead.",
+    "simulation reset is not complete: incident_timeline (and citizen_reports) are never cleaned, so 'reset to baseline' leaves contradictory history.",
+    "server.py is 749 lines and mixes auth, zones, shelters, roads, routing, citizen, simulation and analytics routes; split into routers per domain before it grows further.",
+    "require_role is called imperatively inside each handler rather than as a FastAPI dependency — easy to forget on a new endpoint (e.g. /api/data-sources/sync takes Request but never checks auth)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/cleanup_test_pollution.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "success_rate": {"backend": "95% (36/38 pytest cases)", "frontend": "not tested (backend-only request)"},
+  "seed_data_creation": "Test-created data removed after the run: citizen SOS reports named TEST_QA_Citizen, their timeline rows, and the bogus district 'Foo' timeline/simulation_state docs. Both districts were reset to baseline via /api/simulation/reset at the end.",
+  "should_call_test_agent_after_fix": true,
+  "should_main_agent_self_test": false,
+  "test_credentials": "admin@nirvana.gov.in / AdminPassword@123, responder@nirvana.gov.in / ResponderPass@123, citizen@nirvana.gov.in / CitizenPass@123 (all verified working, /app/memory/test_credentials.md is accurate)",
+  "context_for_next_testing_agent": "Backend suite lives in /app/backend/tests/backend_test.py and is fully pytest-based (parses credentials from /app/memory/test_credentials.md). It mutates shared state (road block, shelter fill, zone hazard, escalate/reset for both districts) but restores/resets at the end. Two tests are expected to fail until the dev fixes them: TestAuth::test_brute_force_lockout_after_five_failures and TestPublicReads::test_timeline_per_district (stale Cuttack row). External deps verified live at test time: OSRM (router.project-osrm.org, source=OSRM_LIVE, 100+ waypoints) and NDMA SACHET RSS (is_live=true, 99 entries). Frontend/UI was NOT tested in this iteration.",
+  "rca_of_the_issue": "Login 500 is resolved: JWT_SECRET is present in /app/backend/.env and server.py fails fast at import when MONGO_URL/DB_NAME/JWT_SECRET are missing (verified by importing a copy of the backend with the key stripped). The 'Periyar in Cuttack timeline' finding is not a live logic bug — a fresh Cuttack escalation now emits only Mahanadi/Hirakud/C-04 steps — it is stale persisted data plus the unknown/mis-cased-district silent fallback in replanning_engine.SCENARIOS.get(..., SCENARIOS['Ernakulam']), which lets any bad district string write Ernakulam-worded events under another district."
+}

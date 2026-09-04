@@ -1,0 +1,33 @@
+{
+  "summary": "Backend-only re-test of NIRVANA after iteration_2 fixes. Ran 47 pytest cases in /app/backend/tests/backend_test.py (serial, -n 0) plus 6 new lockout/restart cases in /app/backend/tests/test_login_lockout.py. 53/53 passed. Both iteration_2 HIGH defects are fixed: (1) brute-force lockout now returns 401 x5 then 423 'Account temporarily locked ... Retry in Ns' (even a valid password is refused while locked, other accounts unaffected, counters clear on backend restart); (2) unknown-district silent fallback is gone — /api/simulation/escalate and /api/simulation/reset with district=Foo return 400 with \"Unsupported district 'Foo'. Supported: ['Cuttack', 'Ernakulam']\", while Ernakulam/Cuttack still return 200. Minor items verified: simulation reset now purges tl-sim-* rows and no 'Periyar' text remains in the Cuttack timeline; demo users are upserted on startup and all 3 demo accounts authenticate after a supervisorctl restart; /api/responders/me returns 401 unauth, 403 for citizen, 404 for admin (no matching unit) and 200 with unit_code R-05 for the responder; /api/data-sources/sync returns 401 unauth, 403 citizen, 200 + 5 sources for admin. Full iteration_2 regression (login x3, RBAC guards, OSRM_LIVE routes with >20 waypoints, live NDMA SACHET feed is_live=true, SOS -> timeline, road block + reroute, shelter fill + reallocate, both districts escalate/reset, per-district timeline, no _id leakage, bcrypt $2b$ hashes, CORS explicit origins with allow_credentials) still passes.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/auth/login", "issue": "Lockout state is per-process in-memory (_login_attempts dict). With multiple uvicorn workers or a pod restart the counter resets, so the 5-attempt limit is best-effort only. Acceptable for the demo; would need Mongo/Redis-backed counters for production."},
+      {"endpoint": "startup seeding", "issue": "Demo-user upsert uses {'$set': full_seed_doc}, which also rewrites id/created_at on every restart. Harmless today (seed ids are stable) but $setOnInsert for id/created_at would be safer."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/test_login_lockout.py",
+    "/app/test_reports/pytest/pytest_results.xml",
+    "/app/test_reports/pytest/pytest_lockout.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Login lockout is in-memory; document or move to a shared store if the backend ever scales beyond one process.",
+    "simulation reset deletes ALL incident_timeline rows for the district, which also wipes genuine citizen SOS timeline entries (tl-sos-*). Consider filtering to id prefix tl-sim-/tl-rst- instead of delete_many({district}) so real incident history survives a demo reset."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/test_login_lockout.py"
+  ],
+  "success_rate": {"backend": "100% (53/53)", "frontend": "not tested (backend-only request)"},
+  "seed_data_creation": "Transient: one throwaway registered user test_lock_<hex>@example.com for the lockout test and one TEST_QA_Citizen SOS report; both deleted after the run. DB now holds only the 3 demo users.",
+  "should_call_test_agent_after_fix": false,
+  "should_main_agent_self_test": true,
+  "test_credentials": "admin@nirvana.gov.in / AdminPassword@123, responder@nirvana.gov.in / ResponderPass@123, citizen@nirvana.gov.in / CitizenPass@123",
+  "context_for_next_testing_agent": "Run backend_test.py with -n 0 (pytest.ini forces -n 2 --dist loadscope; parallel classes race on shared simulation/timeline state). Run tests/test_login_lockout.py LAST and separately — it intentionally locks admin for 300s and then restarts the backend to clear the in-memory counter. Note that /api/simulation/reset purges the whole district timeline, so timeline assertions must run before reset-heavy classes. Frontend was NOT retested in this iteration.",
+  "rca_of_the_issue": "Both iteration_2 HIGH defects were confirmed fixed at source: server.py adds SUPPORTED_DISTRICTS + validate_district() (400 on unknown district instead of silently defaulting) and LOGIN_MAX_ATTEMPTS/_check_login_lock/_register_failed_login/_clear_login_attempts around /api/auth/login (423 after 5 failures). replanning_engine.execute_simulation_reset now delete_many + re-inserts baseline incident_timeline rows, eliminating stale Periyar rows in the Cuttack timeline."
+}

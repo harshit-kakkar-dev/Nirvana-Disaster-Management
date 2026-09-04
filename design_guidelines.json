@@ -1,0 +1,44 @@
+{
+  "project_name": "NIRVANA — Dynamic Multi-Hazard Evacuation & Emergency Response Platform",
+  "theme": "Swiss & High-Contrast / Emergency Command Center (Archetype 4 + Dark Obsidian Command Mode)",
+  "typography": {
+    "headings": "Chivo",
+    "body": "IBM Plex Sans",
+    "mono": "JetBrains Mono"
+  },
+  "colors": {
+    "primary": "#FF3B30",
+    "background": "#090A0F",
+    "surface": "#131622",
+    "border": "#1E2438",
+    "text_primary": "#F8FAFC",
+    "text_secondary": "#94A3B8",
+    "accent_warning": "#F59E0B",
+    "accent_success": "#10B981",
+    "accent_info": "#0EA5E9"
+  },
+  "visual_enhancers": {
+    "glassmorphism": "backdrop-blur-xl bg-[#131622]/80 border border-[#1E2438]",
+    "shadows": "shadow-[0_8px_32px_rgba(0,0,0,0.4)]",
+    "borders": "border border-[#1E2438]"
+  },
+  "image_urls": [
+    {
+      "category": "emergency_hero",
+      "url": "https://images.unsplash.com/photo-1661868678317-13067cfbb00d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODF8MHwxfHNlYXJjaHwxfHxmbG9vZCUyMGRpc2FzdGVyJTIwZW1lcmdlbmN5JTIwcmVzY3VlJTIwaW5kaWF8ZW58MHx8fHwxNzg4NTIyNDM1fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Flooded street emergency response in India"
+    },
+    {
+      "category": "responder_action",
+      "url": "https://images.unsplash.com/photo-1635351233530-72af47166aaf?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODF8MHwxfHNlYXJjaHwyfHxmbG9vZCUyMGRpc2FzdGVyJTIwZW1lcmdlbmN5JTIwcmVzY3VlJTIwaW5kaWF8ZW58MHx8fHwxNzg4NTIyNDM1fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Car stuck in flooded street with rescue personnel"
+    }
+  ],
+  "instructions_to_main_agent": "Build a fully operational, high-performance Emergency Command Center and multi-portal disaster response platform with Leaflet GIS maps, live hazard scoring, shelter allocation, dynamic replanning, simulation engine, and JWT role-based auth supporting Ernakulam and Cuttack basins.",
+  "universal_guidelines": [
+    "All interactive elements must include data-testid attributes",
+    "Never use full transparent backgrounds without blur or opacity scrim",
+    "Ensure high contrast WCAG AA compliance across all dashboard widgets",
+    "Use JetBrains Mono for telemetry, hazard scores, and coordinates"
+  ]
+}
