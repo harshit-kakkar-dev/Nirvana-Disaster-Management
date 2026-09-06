@@ -94,7 +94,7 @@ export default function PortalSelector() {
             Smart India Hackathon 2026 Prototype
           </div>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white uppercase">
-            NIRVANA
+            RAKSHA
           </h1>
           <p className="text-lg sm:text-xl font-medium text-[#94A3B8]">
             Dynamic Multi-Hazard Evacuation & Emergency Response Platform
