@@ -46,7 +46,7 @@ export default function Login() {
             N
           </div>
           <h1 className="text-2xl font-black tracking-tight text-white uppercase">
-            NIRVANA Portal Access
+            RAKSHA Portal Access
           </h1>
           <p className="text-xs font-mono text-[#94A3B8]">
             Government Disaster Decision-Support System
