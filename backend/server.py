@@ -112,7 +112,7 @@ app.add_middleware(
         "http://127.0.0.1:8001",
         "https://nirvana-disaster-hub.preview.emergentagent.com",
     ],
-    allow_origin_regex=r"https://.*\.preview\.emergentagent\.com|https://.*\.emergentagent\.com",
+    allow_origin_regex=r"https://.*\.preview\.emergentagent\.com|https://.*\.emergentagent\.com|https://.*\.vercel\.app",
     allow_methods=["*"],
     allow_headers=["*"],
 )
