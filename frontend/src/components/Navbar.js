@@ -43,17 +43,17 @@ export default function Navbar() {
         <div className="flex items-center gap-3">
           <Link to="/" data-testid="nav-brand-logo" className="flex items-center gap-2 group">
             <div className="w-9 h-9 rounded-md bg-[#FF3B30] flex items-center justify-center text-white font-black text-lg shadow-[0_0_15px_rgba(255,59,48,0.5)]">
-              N
+              R
             </div>
             <div>
               <div className="text-lg font-black tracking-wider text-white flex items-center gap-1.5">
-                NIRVANA
+                RAKSHA
                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1E2438] text-[#94A3B8] font-mono font-medium border border-[#2E3650]">
                   SIH 2026
                 </span>
               </div>
               <div className="text-[10px] text-[#94A3B8] font-mono tracking-tight -mt-0.5">
-                Multi-Hazard Evacuation & Replanning
+                Dynamic Multi-Hazard Evacuation & Emergency Response
               </div>
             </div>
           </Link>
