@@ -96,6 +96,9 @@ export default function PortalSelector() {
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white uppercase">
             RAKSHA
           </h1>
+          <p className="text-sm sm:text-base font-mono text-[#0EA5E9]">
+            Real-time Adaptive Knowledge for Safety & Hazard Assessment
+          </p>
           <p className="text-lg sm:text-xl font-medium text-[#94A3B8]">
             Dynamic Multi-Hazard Evacuation & Emergency Response Platform
           </p>
