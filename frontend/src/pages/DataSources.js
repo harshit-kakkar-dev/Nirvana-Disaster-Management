@@ -96,7 +96,7 @@ export default function DataSources() {
               SIH Anti-Fake Government Data Commitment:
             </strong>
             <p className="text-[#94A3B8] leading-relaxed">
-              NIRVANA strictly adheres to official Indian government API protocols. When production API credentials are not yet configured in environment variables, the platform displays <strong>&ldquo;CONFIGURATION REQUIRED&rdquo;</strong> with the exact missing keys rather than fabricating fake telemetry and falsely claiming &ldquo;LIVE&rdquo;.
+              RAKSHA strictly adheres to official Indian government API protocols. When production API credentials are not yet configured in environment variables, the platform displays <strong>&ldquo;CONFIGURATION REQUIRED&rdquo;</strong> with the exact missing keys rather than fabricating fake telemetry and falsely claiming &ldquo;LIVE&rdquo;.
             </p>
           </div>
         </div>
