@@ -74,7 +74,7 @@ export default function PortalSelector() {
       id: "impact-analysis",
       title: "Dynamic Replanning Impact Analysis",
       subtitle: "Controlled Prototype Comparison Engine",
-      description: "Side-by-side evaluation of Traditional Static Disaster Plans vs NIRVANA Dynamic Continuous Replanning during sudden dam breach escalation.",
+      description: "Side-by-side evaluation of Traditional Static Disaster Plans vs RAKSHA Dynamic Continuous Replanning during sudden dam breach escalation.",
       icon: BarChart3,
       link: "/impact-analysis",
       color: "from-amber-600/20 to-yellow-600/10 border-amber-500/40 text-amber-400",
