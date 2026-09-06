@@ -48,7 +48,7 @@ export default function ImpactAnalysis() {
             Dynamic Replanning Impact Analysis
           </h1>
           <p className="text-sm text-[#94A3B8]">
-            Verifiable simulation output comparing traditional static pre-disaster plans against NIRVANA&apos;s continuous decision loop.
+            Verifiable simulation output comparing traditional static pre-disaster plans against RAKSHA&apos;s continuous decision loop.
           </p>
         </div>
 
@@ -103,7 +103,7 @@ export default function ImpactAnalysis() {
           {/* NIRVANA Dynamic Card */}
           <div className="p-6 rounded-xl bg-emerald-950/20 border border-emerald-500/40 space-y-4 shadow-[0_0_30px_rgba(16,185,129,0.1)]">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-bold uppercase text-emerald-400">NIRVANA Continuous Loop</span>
+              <span className="text-xs font-mono font-bold uppercase text-emerald-400">RAKSHA Continuous Loop</span>
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
             </div>
             <h2 className="text-xl font-black text-white">{comparison.nirvana_dynamic.label}</h2>
@@ -139,7 +139,7 @@ export default function ImpactAnalysis() {
               <tr>
                 <th className="p-3">Performance Dimension</th>
                 <th className="p-3 text-red-400">Static Plan (Pre-Disaster)</th>
-                <th className="p-3 text-emerald-400">NIRVANA Dynamic Replanning</th>
+                <th className="p-3 text-emerald-400">RAKSHA Dynamic Replanning</th>
                 <th className="p-3 text-cyan-400">Measured Advantage</th>
               </tr>
             </thead>
