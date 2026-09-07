@@ -41,7 +41,8 @@ function AppRoutes() {
       <Navbar />
       <main className="flex-1">
         <Routes>
-          <Route path="/" element={<PortalSelector />} />
+          // <Route path="/" element={<PortalSelector />} />
+          <Route path="/" element={<CitizenPortal />} />
           <Route path="/login" element={<Login />} />
           <Route
             path="/control-room"
