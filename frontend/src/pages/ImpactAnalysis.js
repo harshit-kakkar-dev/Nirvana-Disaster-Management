@@ -106,7 +106,7 @@ export default function ImpactAnalysis() {
               <span className="text-xs font-mono font-bold uppercase text-emerald-400">RAKSHA Continuous Loop</span>
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
             </div>
-            // <h2 className="text-xl font-black text-white">{comparisons.nirvana_dynamic.label}</h2>
+          
             <h2 className="text-xl font-black text-white">RAKSHA Dynamic Replanning</h2>
             <p className="text-xs text-[#94A3B8]">{comparison.nirvana_dynamic.description}</p>
             <div className="space-y-3 pt-2 font-mono">
