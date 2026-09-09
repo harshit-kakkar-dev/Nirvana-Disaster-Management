@@ -20,6 +20,7 @@ from models import (
     ResponderUnitModel, GovernmentAlertModel, CitizenReportModel,
     TimelineEventModel, RiskConfigModel, IncidentModel
 )
+from event_engine import process_event
 from auth import (
     hash_password, verify_password,
     create_access_token, create_refresh_token,
@@ -264,6 +265,35 @@ async def logout(response: Response):
     response.delete_cookie("access_token", path="/")
     response.delete_cookie("refresh_token", path="/")
     return {"message": "Logged out successfully"}
+@api_router.get("/incidents")
+async def get_incidents(
+    district: Optional[str] = None,
+    status: Optional[str] = None
+):
+    query = {}
+
+    if district:
+        query["district"] = district
+
+    if status:
+        query["status"] = status
+
+    incidents = await db.incidents.find(
+        query,
+        {"_id": 0}
+    ).sort("last_updated", -1).to_list(200)
+
+    return {
+        "count": len(incidents),
+        "incidents": incidents
+    }
+
+
+@api_router.post("/incidents/process")
+async def process_incident_event(alert: dict):
+    result = await process_event(db, alert)
+
+    return result
 
 
 async def require_role(request: Request, allowed: List[str]) -> Dict[str, Any]:
