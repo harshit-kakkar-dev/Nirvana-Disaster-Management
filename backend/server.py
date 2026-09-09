@@ -32,7 +32,7 @@ from risk_engine import calculate_zone_risk, DEFAULT_WEIGHTS
 from shelter_engine import allocate_shelters_for_zones
 from routing_engine import evaluate_and_select_safe_route
 from replanning_engine import execute_disaster_escalation, execute_simulation_reset
-from gov_adapters import gov_adapter
+from gov_adapters import gov_adapter, fetch_sachet_cap
 from seed_data import get_initial_seed_data
 
 # Fail fast at import time if critical secrets are absent so the operator
@@ -363,6 +363,17 @@ async def sync_data_sources(request: Request):
     }
 
 @api_router.get("/alerts/sachet-live")
+@api_router.get("/alerts/sachet-cap")
+async def get_sachet_cap(url: str):
+    result = await fetch_sachet_cap(url)
+
+    if not result["success"]:
+        raise HTTPException(
+            status_code=502,
+            detail=result.get("error", "Unable to fetch SACHET CAP document.")
+        )
+
+    return result
 async def get_live_sachet_alerts():
     """Fetches the public NDMA SACHET CAP/RSS feed live and returns parsed
     alerts. Never fabricates data — if the feed is unavailable, returns an
