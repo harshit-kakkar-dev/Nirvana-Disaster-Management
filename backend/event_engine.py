@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-
+from pymongo import ReturnDocument
 
 ACTIVE_STATUSES = {"ACTIVE", "MONITORING"}
 
@@ -105,7 +105,7 @@ async def process_event(db, alert):
                         "last_updated": event["received_at"],
                     }
                 },
-                return_document=True,
+                return_document=ReturnDocument.AFTER,
                 projection={"_id": 0}
             )
 
@@ -143,7 +143,7 @@ async def process_event(db, alert):
         updated = await db.incidents.find_one_and_update(
             {"id": existing["id"]},
             update,
-            return_document=True,
+            return_document=ReturnDocument.AFTER,
             projection={"_id": 0}
         )
 
@@ -174,7 +174,9 @@ async def process_event(db, alert):
     }
 
     await db.incidents.insert_one(incident)
-
+    
+    incident.pop("_id", None)
+    
     return {
         "action": "created",
         "incident": incident
