@@ -18,7 +18,7 @@ from models import (
     UserRegister, UserLogin, UserResponse,
     ZoneModel, ShelterModel, RoadModel, RouteModel,
     ResponderUnitModel, GovernmentAlertModel, CitizenReportModel,
-    TimelineEventModel, RiskConfigModel
+    TimelineEventModel, RiskConfigModel, IncidentModel
 )
 from auth import (
     hash_password, verify_password,
