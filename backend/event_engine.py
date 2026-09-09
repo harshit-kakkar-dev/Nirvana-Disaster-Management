@@ -15,8 +15,10 @@ def normalize_alert(alert):
     """
 
     source = alert.get("source", "UNKNOWN")
+
     source_id = str(
-        alert.get("id")
+        alert.get("external_id")
+        or alert.get("id")
         or alert.get("alert_id")
         or alert.get("identifier")
         or ""
@@ -26,6 +28,7 @@ def normalize_alert(alert):
         alert.get("event")
         or alert.get("event_type")
         or alert.get("title")
+        or alert.get("headline")
         or "Unknown Disaster Event"
     )
 
@@ -39,13 +42,13 @@ def normalize_alert(alert):
     district = (
         alert.get("district")
         or alert.get("district_name")
-        or "Unknown"
+        or None
     )
 
     severity = (
         alert.get("severity")
         or alert.get("urgency")
-        or "Moderate"
+        or "Unknown"
     )
 
     description = (
@@ -62,6 +65,10 @@ def normalize_alert(alert):
         "district": district,
         "severity": severity,
         "description": description,
+        "source_url": alert.get("link"),
+        "issued_time": alert.get("issued_time"),
+        "expiry_time": alert.get("expiry_time"),
+        "affected_area": alert.get("affected_area"),
         "received_at": now_iso(),
     }
 
@@ -81,6 +88,14 @@ async def process_event(db, alert):
 
     source_id = event["source_id"]
 
+    # Do not create an operational incident when
+    # the incoming alert has no reliable district.
+    if not event["district"]:
+        return {
+            "action": "ignored",
+            "reason": "No validated district in incoming alert.",
+            "event": event
+        }
     # Do not create duplicate incidents when the same
     # source alert is received again.
     if source_id:
