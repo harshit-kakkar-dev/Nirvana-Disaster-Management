@@ -151,3 +151,20 @@ class RiskConfigModel(BaseDoc):
     w_vulnerability: float = 0.15
     w_impact_time: float = 0.15
     w_infra_risk: float = 0.10
+
+class IncidentModel(BaseDoc):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    incident_code: str
+    name: str
+    disaster_type: str
+    status: str = "ACTIVE"  # ACTIVE, MONITORING, RESOLVED, ARCHIVED
+    severity: str = "Moderate"
+    district: str
+    affected_area: Optional[str] = None
+    affected_zone_ids: List[str] = []
+    source_alert_ids: List[str] = []
+    start_time: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    last_updated: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    resolved_at: Optional[str] = None
+    confidence: float = 1.0
+    description: Optional[str] = None
