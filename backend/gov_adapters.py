@@ -237,3 +237,32 @@ class GovernmentDataAdapter:
 
 
 gov_adapter = GovernmentDataAdapter()
+async def fetch_sachet_cap(url: str):
+    """
+    Fetch a SACHET CAP XML document from its official
+    FetchXMLFile URL.
+    """
+
+    import httpx
+
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            response = await client.get(url)
+
+            response.raise_for_status()
+
+            return {
+                "success": True,
+                "status_code": response.status_code,
+                "content_type": response.headers.get("content-type"),
+                "xml": response.text,
+            }
+
+    except Exception as exc:
+        return {
+            "success": False,
+            "status_code": None,
+            "content_type": None,
+            "xml": None,
+            "error": str(exc),
+        }
