@@ -4,6 +4,7 @@ import os
 import logging
 import uuid
 from datetime import datetime, timezone
+from pymongo import ReturnDocument
 from typing import List, Dict, Any, Optional
 
 
@@ -287,6 +288,45 @@ async def get_incidents(
     return {
         "count": len(incidents),
         "incidents": incidents
+    }
+@api_router.put("/incidents/{incident_id}/resolve")
+async def resolve_incident(incident_id: str):
+    incident = await db.incidents.find_one(
+        {"id": incident_id},
+        {"_id": 0}
+    )
+
+    if not incident:
+        raise HTTPException(
+            status_code=404,
+            detail="Incident not found"
+        )
+
+    if incident["status"] in {"RESOLVED", "ARCHIVED"}:
+        return {
+            "action": "ignored",
+            "message": f"Incident is already {incident['status']}.",
+            "incident": incident
+        }
+
+    resolved_at = datetime.now(timezone.utc).isoformat()
+
+    updated = await db.incidents.find_one_and_update(
+        {"id": incident_id},
+        {
+            "$set": {
+                "status": "RESOLVED",
+                "resolved_at": resolved_at,
+                "last_updated": resolved_at
+            }
+        },
+        return_document=ReturnDocument.AFTER,
+        projection={"_id": 0}
+    )
+
+    return {
+        "action": "resolved",
+        "incident": updated
     }
 
 
