@@ -15,6 +15,7 @@ import feedparser
 SACHET_TIMEOUT = 5.0
 
 
+
 class GovernmentDataAdapter:
     def __init__(self):
         self.imd_base_url = os.environ.get("IMD_API_BASE_URL", "")
