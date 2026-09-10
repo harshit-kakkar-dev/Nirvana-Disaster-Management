@@ -292,7 +292,10 @@ def parse_sachet_cap(xml_text: str):
 
       if value_name and value:
           if value_name.strip().lower() == "lgd district code":
-              lgd_codes.append(value.strip())
+              code = value.strip()
+
+              if code not in lgd_codes:
+                  lgd_codes.append(code)
 
   return {
       "identifier": get_text("cap:identifier"),
