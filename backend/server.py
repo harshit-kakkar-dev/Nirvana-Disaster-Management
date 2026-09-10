@@ -340,14 +340,7 @@ async def process_incident_event(alert: dict):
 
     return result
 
-@api_router.get("/geography/test")
-async def test_geography():
-    return {
-        "cuttack": resolve_lgd_codes(["350"]),
-        "ernakulam": resolve_lgd_codes(["555"]),
-        "balangir": resolve_lgd_codes(["345"]),
-        "unknown": resolve_lgd_codes(["999999"]),
-    }
+
 
 async def require_role(request: Request, allowed: List[str]) -> Dict[str, Any]:
     user = await get_current_user(request, db)
