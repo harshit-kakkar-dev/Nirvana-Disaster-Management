@@ -266,3 +266,64 @@ async def fetch_sachet_cap(url: str):
             "xml": None,
             "error": str(exc),
         }
+  def parse_sachet_cap(xml_text: str):
+    """
+    Parse a SACHET CAP XML document into a normalized
+    dictionary for RAKSHA.
+    """
+
+    import xml.etree.ElementTree as ET
+
+    root = ET.fromstring(xml_text)
+
+    # CAP uses the OASIS emergency namespace.
+    ns = {"cap": "urn:oasis:names:tc:emergency:cap:1.2"}
+
+    def get_text(path):
+        element = root.find(path, ns)
+        return element.text.strip() if element is not None and element.text else None
+
+    lgd_codes = []
+
+    for geocode in root.findall(".//cap:geocode", ns):
+        value_name = get_text_from_element(geocode, "valueName")
+        value = get_text_from_element(geocode, "value")
+
+        if value_name and value:
+            if value_name.strip().lower() == "lgd district code":
+                lgd_codes.append(value.strip())
+
+    return {
+        "identifier": get_text("cap:identifier"),
+        "sender": get_text("cap:sender"),
+        "sent": get_text("cap:sent"),
+        "status": get_text("cap:status"),
+        "msg_type": get_text("cap:msgType"),
+        "scope": get_text("cap:scope"),
+
+        "category": get_text(".//cap:info/cap:category"),
+        "event": get_text(".//cap:info/cap:event"),
+        "urgency": get_text(".//cap:info/cap:urgency"),
+        "severity": get_text(".//cap:info/cap:severity"),
+        "certainty": get_text(".//cap:info/cap:certainty"),
+
+        "effective": get_text(".//cap:info/cap:effective"),
+        "onset": get_text(".//cap:info/cap:onset"),
+        "expires": get_text(".//cap:info/cap:expires"),
+
+        "headline": get_text(".//cap:info/cap:headline"),
+        "instruction": get_text(".//cap:info/cap:instruction"),
+
+        "area_description": get_text(".//cap:area/cap:areaDesc"),
+
+        "lgd_district_codes": lgd_codes,
+    }
+
+
+def get_text_from_element(parent, tag_name):
+    element = parent.find(f"cap:{tag_name}", {"cap": "urn:oasis:names:tc:emergency:cap:1.2"})
+
+    if element is not None and element.text:
+        return element.text.strip()
+
+    return None
