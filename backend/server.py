@@ -404,7 +404,42 @@ async def get_sachet_cap(url: str):
             status_code=502,
             detail=f"Unable to parse SACHET CAP document: {exc}"
         )
+@api_router.get("/alerts/sachet-dry-run")
+async def sachet_dry_run(url: str):
+    """
+    Dry-run a SACHET CAP alert.
 
+    Fetches and parses the CAP document, resolves its LGD
+    district codes, and shows whether RAKSHA would accept it.
+    Does NOT create or update any incident.
+    """
+
+    cap_result = await fetch_sachet_cap(url)
+
+    if not cap_result.get("success"):
+        return {
+            "success": False,
+            "would_create_incident": False,
+            "error": cap_result.get("error"),
+        }
+
+    try:
+        cap = parse_sachet_cap(cap_result["xml"])
+    except Exception as exc:
+        return {
+            "success": False,
+            "would_create_incident": False,
+            "error": f"CAP parsing failed: {str(exc)}",
+        }
+
+    geography = resolve_sachet_cap(cap)
+
+    return {
+        "success": True,
+        "cap": cap,
+        "geography": geography,
+        "would_create_incident": geography["supported"],
+    }
 # ----------------- DISTRICTS & CONFIG -----------------
 
 @api_router.get("/districts")
