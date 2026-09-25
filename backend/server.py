@@ -404,56 +404,7 @@ async def get_sachet_cap(url: str):
             status_code=502,
             detail=f"Unable to parse SACHET CAP document: {exc}"
         )
-@api_router.get("/geography/sachet-test")
-async def test_sachet_geography(url: str):
-    result = await fetch_sachet_cap(url)
 
-    if not result["success"]:
-        raise HTTPException(
-            status_code=502,
-            detail=result.get("error", "Unable to fetch SACHET CAP")
-        )
-
-    parsed = parse_sachet_cap(result["xml"])
-
-    return resolve_sachet_cap(parsed)
-@api_router.get("/geography/sachet-test")
-async def test_sachet_geography(url: str):
-    result = await fetch_sachet_cap(url)
-
-    if not result["success"]:
-        raise HTTPException(
-            status_code=502,
-            detail=result.get("error", "Unable to fetch SACHET CAP")
-        )
-
-    parsed = parse_sachet_cap(result["xml"])
-
-    return resolve_sachet_cap(parsed)
-
-
-@api_router.get("/geography/sachet-test-cases")
-async def test_sachet_geography_cases():
-    cuttack_cap = {
-        "lgd_district_codes": ["350"],
-        "area_description": "Cuttack district of Odisha",
-    }
-
-    ernakulam_cap = {
-        "lgd_district_codes": ["555"],
-        "area_description": "Ernakulam district of Kerala",
-    }
-
-    balangir_cap = {
-        "lgd_district_codes": ["345"],
-        "area_description": "Balangir district of Odisha",
-    }
-
-    return {
-        "cuttack": resolve_sachet_cap(cuttack_cap),
-        "ernakulam": resolve_sachet_cap(ernakulam_cap),
-        "balangir": resolve_sachet_cap(balangir_cap),
-    }
 # ----------------- DISTRICTS & CONFIG -----------------
 
 @api_router.get("/districts")
