@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timezone
 from pymongo import ReturnDocument
 from typing import List, Dict, Any, Optional
-from geography import resolve_lgd_codes
+from geography import resolve_lgd_codes, resolve_sachet_cap
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -404,6 +404,19 @@ async def get_sachet_cap(url: str):
             status_code=502,
             detail=f"Unable to parse SACHET CAP document: {exc}"
         )
+@api_router.get("/geography/sachet-test")
+async def test_sachet_geography(url: str):
+    result = await fetch_sachet_cap(url)
+
+    if not result["success"]:
+        raise HTTPException(
+            status_code=502,
+            detail=result.get("error", "Unable to fetch SACHET CAP")
+        )
+
+    parsed = parse_sachet_cap(result["xml"])
+
+    return resolve_sachet_cap(parsed)
 # ----------------- DISTRICTS & CONFIG -----------------
 
 @api_router.get("/districts")
