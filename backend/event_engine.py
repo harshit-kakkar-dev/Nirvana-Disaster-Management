@@ -100,13 +100,14 @@ async def process_event(db, alert):
     # Do not create duplicate incidents when the same
     # source alert is received again.
     if source_id:
-        existing = await db.incidents.find_one(
-            {
-                "source_alert_ids": source_id,
-                "status": {"$in": list(ACTIVE_STATUSES)}
-            },
-            {"_id": 0}
-        )
+    existing = await db.incidents.find_one(
+        {
+            "source_alert_ids": source_id,
+            "district": event["district"],
+            "status": {"$in": list(ACTIVE_STATUSES)}
+        },
+        {"_id": 0}
+    )
 
         if existing:
             updated = await db.incidents.find_one_and_update(
