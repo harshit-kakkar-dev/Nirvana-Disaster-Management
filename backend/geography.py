@@ -51,3 +51,19 @@ def is_supported_district(district):
         "Cuttack",
         "Ernakulam",
     }
+def resolve_sachet_cap(cap):
+    """
+    Resolve a parsed SACHET CAP payload into
+    RAKSHA-supported geographic targets.
+    """
+
+    lgd_codes = cap.get("lgd_district_codes", [])
+
+    resolved = resolve_lgd_codes(lgd_codes)
+
+    return {
+        "supported": len(resolved) > 0,
+        "districts": resolved,
+        "lgd_codes": lgd_codes,
+        "area_description": cap.get("area_description"),
+    }
