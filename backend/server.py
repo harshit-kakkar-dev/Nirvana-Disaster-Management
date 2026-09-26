@@ -499,6 +499,63 @@ async def sachet_process_dry_run(url: str):
         "would_process_events": events,
         "geography": geography,
     }
+@api_router.get("/alerts/sachet-supported-test")
+async def sachet_supported_test():
+    """
+    Synthetic development test.
+
+    This is NOT a real SACHET alert.
+    It exists only to verify the supported-district
+    branch of the SACHET -> geography -> incident pipeline.
+    """
+
+    cap = {
+        "identifier": "SYNTHETIC-RAKSHA-CUTTACK-001",
+        "sender": "RAKSHA_TEST",
+        "sent": "2026-09-26T00:00:00+05:30",
+        "status": "Actual",
+        "msg_type": "Alert",
+        "scope": "Public",
+        "category": "Met",
+        "event": "Test Heavy Rain",
+        "urgency": "Immediate",
+        "severity": "Severe",
+        "certainty": "Likely",
+        "effective": "2026-09-26T00:00:00+05:30",
+        "onset": "2026-09-26T00:00:00+05:30",
+        "expires": "2026-09-27T00:00:00+05:30",
+        "headline": "SYNTHETIC TEST ALERT - Heavy rain over Cuttack district.",
+        "instruction": "Synthetic development test only.",
+        "area_description": "Cuttack district of Odisha",
+        "lgd_district_codes": ["350"],
+    }
+
+    geography = resolve_sachet_cap(cap)
+
+    events = []
+
+    if geography["supported"]:
+        for district in geography["districts"]:
+            events.append({
+                "source": "RAKSHA_TEST",
+                "external_id": cap["identifier"],
+                "event": cap["event"],
+                "disaster_type": cap["category"],
+                "district": district["district"],
+                "severity": cap["severity"],
+                "description": cap["headline"],
+                "issued_time": cap["sent"],
+                "expiry_time": cap["expires"],
+                "affected_area": cap["area_description"],
+            })
+
+    return {
+        "success": True,
+        "synthetic": True,
+        "cap": cap,
+        "geography": geography,
+        "would_process_events": events,
+    }
 # ----------------- DISTRICTS & CONFIG -----------------
 
 @api_router.get("/districts")
