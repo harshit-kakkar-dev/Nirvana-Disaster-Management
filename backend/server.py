@@ -374,6 +374,66 @@ async def get_live_sachet_alerts():
     error payload with the reason so the UI can render an unavailable state.
     """
     return gov_adapter.fetch_sachet_alerts(limit=20)
+@api_router.post("/alerts/sachet-ingest-test")
+async def sachet_ingest_test(url: str):
+    """
+    Manually ingest one SACHET CAP alert.
+
+    This is a controlled development endpoint used to
+    test the real SACHET -> incident ingestion pipeline.
+    """
+
+    from sachet_ingestion import ingest_sachet_alert
+
+    cap_result = await fetch_sachet_cap(url)
+
+    if not cap_result.get("success"):
+        return {
+            "success": False,
+            "error": cap_result.get("error"),
+        }
+
+    try:
+        cap = parse_sachet_cap(cap_result["xml"])
+    except Exception as exc:
+        return {
+            "success": False,
+            "error": f"CAP parsing failed: {str(exc)}",
+        }
+
+    geography = resolve_sachet_cap(cap)
+
+    if not geography["supported"]:
+        return {
+            "success": True,
+            "processed": False,
+            "reason": "No supported RAKSHA district found.",
+            "cap": cap,
+            "geography": geography,
+        }
+
+    alert = {
+        "source": "NDMA_SACHET",
+        "external_id": cap.get("identifier"),
+        "link": url,
+        "issued_time": cap.get("sent"),
+        "expiry_time": cap.get("expires"),
+        "disaster_type": cap.get("category"),
+        "headline": cap.get("headline"),
+        "description": cap.get("headline"),
+        "affected_area": cap.get("area_description"),
+        "severity": cap.get("severity"),
+    }
+
+    result = await ingest_sachet_alert(db, alert)
+
+    return {
+        "success": True,
+        "processed": True,
+        "cap": cap,
+        "geography": geography,
+        "ingestion": result,
+    }
 
 
 @api_router.get("/alerts/sachet-cap")
