@@ -4,7 +4,6 @@ from datetime import datetime, timezone
 
 from event_engine import process_event
 from gov_adapters import (
-    fetch_sachet_alerts,
     fetch_sachet_cap,
     parse_sachet_cap,
 )
