@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from event_engine import process_event
 from gov_adapters import (
+    gov_adapter,
     fetch_sachet_cap,
     parse_sachet_cap,
 )
@@ -93,6 +94,37 @@ async def ingest_sachet_alert(db, alert):
         "action": "processed",
         "cap_identifier": cap.get("identifier"),
         "district_count": len(geography["districts"]),
+        "results": results,
+        "processed_at": now_iso(),
+    }
+async def ingest_sachet_feed(db, limit: int = 15):
+    """
+    Fetch the live NDMA SACHET RSS feed and process
+    each alert through the RAKSHA incident engine.
+    """
+
+    feed_result = gov_adapter.fetch_sachet_alerts(limit=limit)
+
+    if not feed_result.get("is_live"):
+        return {
+            "action": "error",
+            "reason": "Unable to fetch live SACHET feed.",
+            "error": feed_result.get("error"),
+        }
+
+    results = []
+
+    for alert in feed_result.get("alerts", []):
+        result = await ingest_sachet_alert(db, alert)
+
+        results.append({
+            "alert_id": alert.get("external_id") or alert.get("id"),
+            "result": result,
+        })
+
+    return {
+        "action": "processed",
+        "feed_count": len(feed_result.get("alerts", [])),
         "results": results,
         "processed_at": now_iso(),
     }
