@@ -536,7 +536,7 @@ async def sachet_supported_test():
 
     if geography["supported"]:
         for district in geography["districts"]:
-            events.append({
+            event = {
                 "source": "RAKSHA_TEST",
                 "external_id": cap["identifier"],
                 "event": cap["event"],
@@ -547,6 +547,13 @@ async def sachet_supported_test():
                 "issued_time": cap["sent"],
                 "expiry_time": cap["expires"],
                 "affected_area": cap["area_description"],
+            }
+
+            result = await process_event(db, event)
+
+            events.append({
+                "input_event": event,
+                "incident_result": result,
             })
 
     return {
@@ -554,7 +561,7 @@ async def sachet_supported_test():
         "synthetic": True,
         "cap": cap,
         "geography": geography,
-        "would_process_events": events,
+        "processed_events": events,
     }
 # ----------------- DISTRICTS & CONFIG -----------------
 
