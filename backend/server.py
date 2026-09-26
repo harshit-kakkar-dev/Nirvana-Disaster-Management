@@ -435,7 +435,16 @@ async def sachet_ingest_test(url: str):
         "ingestion": result,
     }
 
+@api_router.post("/alerts/sachet-feed-ingest-test")
+async def sachet_feed_ingest_test(limit: int = 15):
+    """
+    Fetch the live SACHET RSS feed and process
+    its alerts through the RAKSHA incident engine.
+    """
 
+    from sachet_ingestion import ingest_sachet_feed
+
+    return await ingest_sachet_feed(db, limit=limit)
 @api_router.get("/alerts/sachet-cap")
 async def get_sachet_cap(url: str):
     result = await fetch_sachet_cap(url)
