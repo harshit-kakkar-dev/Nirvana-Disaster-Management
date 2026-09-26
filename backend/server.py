@@ -440,6 +440,65 @@ async def sachet_dry_run(url: str):
         "geography": geography,
         "would_create_incident": geography["supported"],
     }
+@api_router.post("/alerts/sachet-process-dry-run")
+async def sachet_process_dry_run(url: str):
+    """
+    Process a SACHET CAP alert through the RAKSHA incident
+    engine without writing anything to MongoDB.
+    """
+
+    cap_result = await fetch_sachet_cap(url)
+
+    if not cap_result.get("success"):
+        return {
+            "success": False,
+            "error": cap_result.get("error"),
+        }
+
+    try:
+        cap = parse_sachet_cap(cap_result["xml"])
+    except Exception as exc:
+        return {
+            "success": False,
+            "error": f"CAP parsing failed: {str(exc)}",
+        }
+
+    geography = resolve_sachet_cap(cap)
+
+    if not geography["supported"]:
+        return {
+            "success": True,
+            "processed": False,
+            "reason": "No supported RAKSHA district found.",
+            "cap": cap,
+            "geography": geography,
+        }
+
+    events = []
+
+    for district in geography["districts"]:
+        event = {
+            "source": "NDMA_SACHET",
+            "external_id": cap["identifier"],
+            "event": cap["event"],
+            "disaster_type": cap["category"],
+            "district": district["district"],
+            "severity": cap["severity"],
+            "description": cap["headline"],
+            "link": f"https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier={cap['identifier']}",
+            "issued_time": cap["sent"],
+            "expiry_time": cap["expires"],
+            "affected_area": cap["area_description"],
+        }
+
+        events.append(event)
+
+    return {
+        "success": True,
+        "processed": True,
+        "would_process_events": events,
+        "geography": geography,
+    }
 # ----------------- DISTRICTS & CONFIG -----------------
 
 @api_router.get("/districts")
