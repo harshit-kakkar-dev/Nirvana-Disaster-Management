@@ -355,9 +355,12 @@ async def update_incident_status(incident_id: str, status: str):
         "last_updated": datetime.now(timezone.utc).isoformat(),
     }
 
+
     if status == "RESOLVED":
         update_fields["resolved_at"] = datetime.now(timezone.utc).isoformat()
-
+    else:
+        update_fields["resolved_at"] = None
+        
     updated = await db.incidents.find_one_and_update(
         {"id": incident_id},
         {"$set": update_fields},
