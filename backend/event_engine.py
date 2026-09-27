@@ -215,9 +215,34 @@ async def process_event(db, alert):
                 projection={"_id": 0}
             )
 
+ 
+            affected_zones = await update_incident_zone_risk(
+                db,
+                updated
+            )
+            
+            updated["affected_zone_ids"] = [
+                zone["zone_id"]
+                for zone in affected_zones
+            ]
+            
+            if affected_zones:
+                await db.incidents.update_one(
+                    {"id": updated["id"]},
+                    {
+                        "$set": {
+                            "affected_zone_ids": updated["affected_zone_ids"],
+                            "last_updated": datetime.now(
+                                timezone.utc
+                            ).isoformat(),
+                        }
+                    }
+                )
+            
             return {
                 "action": "updated",
-                "incident": updated
+                "incident": updated,
+                "affected_zones": affected_zones,
             }
 
     # Try to correlate the event with an existing active
@@ -253,9 +278,34 @@ async def process_event(db, alert):
             projection={"_id": 0}
         )
 
+
+        affected_zones = await update_incident_zone_risk(
+            db,
+            updated
+        )
+        
+        updated["affected_zone_ids"] = [
+            zone["zone_id"]
+            for zone in affected_zones
+        ]
+        
+        if affected_zones:
+            await db.incidents.update_one(
+                {"id": updated["id"]},
+                {
+                    "$set": {
+                        "affected_zone_ids": updated["affected_zone_ids"],
+                        "last_updated": datetime.now(
+                            timezone.utc
+                        ).isoformat(),
+                    }
+                }
+            )
+        
         return {
             "action": "updated",
-            "incident": updated
+            "incident": updated,
+            "affected_zones": affected_zones,
         }
 
     # No matching incident → create a new one.
