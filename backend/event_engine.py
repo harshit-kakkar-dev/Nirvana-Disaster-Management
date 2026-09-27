@@ -73,7 +73,75 @@ def normalize_alert(alert):
         "received_at": now_iso(),
     }
 
+async def update_incident_zone_risk(db, incident):
+    """
+    Apply an active incident to matching zones and recalculate
+    their risk using the existing Dynamic Risk Engine.
+    """
 
+    from risk_engine import calculate_zone_risk
+
+    if incident.get("status") not in {"ACTIVE", "MONITORING"}:
+        return []
+
+    district = incident.get("district")
+    disaster_type = str(incident.get("disaster_type", "")).upper()
+
+    if not district:
+        return []
+
+    zones = await db.zones.find(
+        {"district": district},
+        {"_id": 0}
+    ).to_list(100)
+
+    updated_zones = []
+
+    for zone in zones:
+        zone_update = {}
+
+        # Flood incidents increase flood-related hazard pressure.
+        if disaster_type == "FLOOD":
+            zone_update["flood_depth_m"] = max(
+                float(zone.get("flood_depth_m", 0) or 0),
+                0.5
+            )
+
+        # Severe weather incidents increase rainfall pressure.
+        elif disaster_type in {"STORM", "CYCLONE", "HEAVY_RAIN", "RAINFALL"}:
+            zone_update["rainfall_mm"] = max(
+                float(zone.get("rainfall_mm", 0) or 0),
+                100.0
+            )
+
+        if not zone_update:
+            continue
+
+        zone.update(zone_update)
+
+        risk, tier, breakdown = calculate_zone_risk(zone)
+
+        await db.zones.update_one(
+            {"id": zone["id"]},
+            {
+                "$set": {
+                    **zone_update,
+                    "risk_score": risk,
+                    "priority_tier": tier,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                }
+            }
+        )
+
+        updated_zones.append({
+            "zone_id": zone["id"],
+            "zone_name": zone.get("name"),
+            "risk_score": risk,
+            "priority_tier": tier,
+            "breakdown": breakdown,
+        })
+
+    return updated_zones
 async def process_event(db, alert):
     """
     Create or update a RAKSHA incident from an incoming event.
@@ -191,10 +259,31 @@ async def process_event(db, alert):
     }
 
     await db.incidents.insert_one(incident)
-    
     incident.pop("_id", None)
+    
+    affected_zones = await update_incident_zone_risk(
+        db,
+        incident
+    )
+    
+    incident["affected_zone_ids"] = [
+        zone["zone_id"]
+        for zone in affected_zones
+    ]
+    
+    if affected_zones:
+        await db.incidents.update_one(
+            {"id": incident["id"]},
+            {
+                "$set": {
+                    "affected_zone_ids": incident["affected_zone_ids"],
+                    "last_updated": datetime.now(timezone.utc).isoformat(),
+                }
+            }
+        )
     
     return {
         "action": "created",
-        "incident": incident
+        "incident": incident,
+        "affected_zones": affected_zones,
     }
