@@ -27,6 +27,7 @@ export default function ControlRoom() {
   const [responders, setResponders] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [timeline, setTimeline] = useState([]);
+  const [incidents, setIncidents] = useState([]);
   const [selectedZone, setSelectedZone] = useState(null);
   const [activeRoute, setActiveRoute] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -37,13 +38,14 @@ export default function ControlRoom() {
 
   const loadData = async () => {
     try {
-      const [zRes, sRes, rRes, resRes, aRes, tRes] = await Promise.all([
+      const [zRes, sRes, rRes, resRes, aRes, tRes, iRes] = await Promise.all([
         axios.get(`${backendUrl}/api/zones?district=${district}`),
         axios.get(`${backendUrl}/api/shelters?district=${district}`),
         axios.get(`${backendUrl}/api/roads?district=${district}`),
         axios.get(`${backendUrl}/api/responders?district=${district}`),
         axios.get(`${backendUrl}/api/alerts?district=${district}`),
-        axios.get(`${backendUrl}/api/timeline?district=${district}`)
+        axios.get(`${backendUrl}/api/timeline?district=${district}`),
+        axios.get(`${backendUrl}/api/incidents?district=${district}`)
       ]);
 
       setZones(zRes.data);
@@ -52,6 +54,7 @@ export default function ControlRoom() {
       setResponders(resRes.data);
       setAlerts(aRes.data);
       setTimeline(tRes.data);
+      setIncidents(iRes.data);
       setLoadError(null);
 
       if (zRes.data.length > 0 && (!selectedZone || !zRes.data.find(z => z.id === selectedZone.id))) {
@@ -193,7 +196,117 @@ export default function ControlRoom() {
           </div>
         </div>
       )}
-
+      {/* Active Incident Command State */}
+      <div className="p-3.5 rounded-xl bg-[#131622] border border-[#1E2438] shadow-xl">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Activity className="w-4 h-4 text-cyan-400" />
+            <span className="font-bold text-xs uppercase tracking-wider text-white">
+              Active Incident State
+            </span>
+          </div>
+      
+          <span className="text-[10px] font-mono text-[#94A3B8]">
+            {incidents.length} incident{incidents.length === 1 ? "" : "s"}
+          </span>
+        </div>
+      
+        {incidents.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+            {incidents
+              .filter((incident) =>
+                ["ACTIVE", "MONITORING"].includes(
+                  String(incident.status || "").toUpperCase()
+                )
+              )
+              .map((incident) => {
+                const status = String(incident.status || "ACTIVE").toUpperCase();
+      
+                const statusClass =
+                  status === "ACTIVE"
+                    ? "bg-red-500/15 text-red-400 border-red-500/30"
+                    : "bg-amber-500/15 text-amber-400 border-amber-500/30";
+      
+                return (
+                  <div
+                    key={incident.id}
+                    className="p-3 rounded-lg bg-[#090A0F] border border-[#1E2438]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-sm text-white">
+                          {incident.name}
+                        </div>
+      
+                        <div className="text-[10px] text-[#64748B] font-mono mt-0.5">
+                          {incident.incident_code || incident.id}
+                        </div>
+                      </div>
+      
+                      <span
+                        className={`px-2 py-0.5 rounded border text-[9px] font-bold font-mono ${statusClass}`}
+                      >
+                        {status}
+                      </span>
+                    </div>
+      
+                    <div className="grid grid-cols-2 gap-2 mt-3 text-[10px] font-mono">
+                      <div>
+                        <div className="text-[#64748B]">TYPE</div>
+                        <div className="text-white">
+                          {incident.disaster_type || "UNKNOWN"}
+                        </div>
+                      </div>
+      
+                      <div>
+                        <div className="text-[#64748B]">SEVERITY</div>
+                        <div className="text-orange-400">
+                          {incident.severity || "MODERATE"}
+                        </div>
+                      </div>
+      
+                      <div>
+                        <div className="text-[#64748B]">AFFECTED ZONES</div>
+                        <div className="text-cyan-400">
+                          {incident.affected_zone_ids?.length || 0}
+                        </div>
+                      </div>
+      
+                      <div>
+                        <div className="text-[#64748B]">LAST UPDATED</div>
+                        <div className="text-white">
+                          {incident.last_updated
+                            ? new Date(incident.last_updated).toLocaleTimeString()
+                            : "—"}
+                        </div>
+                      </div>
+                    </div>
+      
+                    {incident.description && (
+                      <div className="mt-2 pt-2 border-t border-[#1E2438] text-[10px] text-[#94A3B8]">
+                        {incident.description}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+      
+            {incidents.filter((incident) =>
+              ["ACTIVE", "MONITORING"].includes(
+                String(incident.status || "").toUpperCase()
+              )
+            ).length === 0 && (
+              <div className="md:col-span-2 xl:col-span-3 py-4 text-center text-xs text-[#64748B] font-mono">
+                No active or monitoring incidents in this district.
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="py-4 text-center text-xs text-[#64748B] font-mono">
+            No incidents reported for this district.
+          </div>
+        )}
+      </div>
       {/* Main HUD Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left Column: Zone Risk Ranking & Shelter Overview (4 Cols) */}
