@@ -918,22 +918,41 @@ class RouteCalcRequest(BaseModel):
 
 @api_router.post("/routes/calculate")
 async def calculate_safe_route(payload: RouteCalcRequest):
-    zone = await db.zones.find_one({"id": payload.zone_id}, {"_id": 0})
+    zone = await db.zones.find_one(
+        {"id": payload.zone_id},
+        {"_id": 0}
+    )
+
     if not zone:
-        raise HTTPException(status_code=404, detail="Zone not found")
-        
+        raise HTTPException(
+            status_code=404,
+            detail="Zone not found"
+        )
+
     shelter_id = payload.shelter_id or zone.get("assigned_shelter_id")
-    shelter = None
-    if shelter_id:
-        shelter = await db.shelters.find_one({"id": shelter_id}, {"_id": 0})
+
+    if not shelter_id:
+        raise HTTPException(
+            status_code=409,
+            detail="No evacuation shelter assigned. Emergency overflow relief capacity required."
+        )
+
+    shelter = await db.shelters.find_one(
+        {"id": shelter_id},
+        {"_id": 0}
+    )
+
     if not shelter:
-        shelter = await db.shelters.find_one({"district": payload.district}, {"_id": 0})
-        
-    if not shelter:
-        raise HTTPException(status_code=404, detail="No suitable shelter found")
-        
-    roads = await db.roads.find({"district": payload.district}, {"_id": 0}).to_list(100)
-    
+        raise HTTPException(
+            status_code=404,
+            detail="Assigned evacuation shelter not found"
+        )
+
+    roads = await db.roads.find(
+        {"district": payload.district},
+        {"_id": 0}
+    ).to_list(100)
+
     result = evaluate_and_select_safe_route(
         zone["center_coord"],
         shelter["coordinates"],
@@ -941,12 +960,12 @@ async def calculate_safe_route(payload: RouteCalcRequest):
         shelter["name"],
         roads
     )
+
     return {
         "zone": zone,
         "shelter": shelter,
         "routes": result
     }
-
 # ----------------- RESPONDERS -----------------
 
 @api_router.get("/responders")
