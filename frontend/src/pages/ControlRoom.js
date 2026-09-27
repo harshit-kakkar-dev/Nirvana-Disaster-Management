@@ -112,6 +112,20 @@ export default function ControlRoom() {
   const mapCenter = districtMeta?.center || (district === "Cuttack" ? [20.47, 85.89] : district === "Koshi_Basin" ? [27.55, 86.20] : [10.08, 76.33]);
   const mapZoom = districtMeta?.zoom || (district === "Koshi_Basin" ? 9 : 12);
   const activeRoutesList = activeRoute ? [activeRoute.recommended, activeRoute.alternative].filter(Boolean) : [];
+  const getAffectedZones = (incident) => {
+    const affectedIds = incident.affected_zone_ids || [];
+
+    return zones
+      .filter((zone) => affectedIds.includes(zone.id))
+      .sort((a, b) => (b.risk_score || 0) - (a.risk_score || 0));
+  };
+  const getAssignedShelter = (zone) => {
+    if (!zone?.assigned_shelter_id) return null;
+  
+    return shelters.find(
+      (shelter) => shelter.id === zone.assigned_shelter_id
+    ) || null;
+  };
 
   return (
     <div className="min-h-[calc(100vh-65px)] bg-[#090A0F] text-white p-3 sm:p-5 space-y-4">
@@ -285,6 +299,73 @@ export default function ControlRoom() {
                     {incident.description && (
                       <div className="mt-2 pt-2 border-t border-[#1E2438] text-[10px] text-[#94A3B8]">
                         {incident.description}
+                      </div>
+                    )}
+                    
+                    {/* Incident → Affected Zones → Risk */}
+                    {getAffectedZones(incident).length > 0 && (
+                      <div className="mt-3 pt-3 border-t border-[#1E2438]">
+                        <div className="text-[9px] font-bold uppercase tracking-wider text-[#64748B] mb-2">
+                          Affected Zones & Current Risk
+                        </div>
+                    
+                        <div className="space-y-1.5">
+                          {getAffectedZones(incident).map((zone) => {
+                            const isCritical = zone.priority_tier?.includes("CRITICAL");
+                            const isHigh = zone.priority_tier?.includes("HIGH");
+                            const assignedShelter = getAssignedShelter(zone);
+                            const getAssignedShelter = (zone) => {
+                              if (!zone?.assigned_shelter_id) return null;
+                            
+                              return shelters.find(
+                                (shelter) => shelter.id === zone.assigned_shelter_id
+                              ) || null;
+                            };
+                    
+                            return (
+                              <div
+                                key={zone.id}
+                                onClick={() => setSelectedZone(zone)}
+                                className="px-2 py-2 rounded bg-[#131622] border border-[#1E2438] hover:border-cyan-500/40 cursor-pointer"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <span
+                                      className={`w-2 h-2 rounded-full shrink-0 ${
+                                        isCritical
+                                          ? "bg-red-500"
+                                          : isHigh
+                                          ? "bg-orange-500"
+                                          : "bg-yellow-400"
+                                      }`}
+                                    />
+                              
+                                    <span className="text-[10px] text-white truncate">
+                                      {zone.name}
+                                    </span>
+                                  </div>
+                    
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className="text-[9px] font-mono text-[#64748B]">
+                                    {zone.priority_tier?.split("—")[0]?.trim()}
+                                  </span>
+                    
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                                      isCritical
+                                        ? "bg-red-500/20 text-red-400"
+                                        : isHigh
+                                        ? "bg-orange-500/20 text-orange-400"
+                                        : "bg-yellow-500/20 text-yellow-400"
+                                    }`}
+                                  >
+                                    {zone.risk_score}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
                   </div>
