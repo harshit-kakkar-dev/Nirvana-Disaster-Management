@@ -322,6 +322,53 @@ async def get_incidents(
         "count": len(incidents),
         "incidents": incidents
     }
+@api_router.put("/incidents/{incident_id}/status")
+async def update_incident_status(incident_id: str, status: str):
+    allowed_statuses = {
+        "ACTIVE",
+        "MONITORING",
+        "RESOLVED",
+        "ARCHIVED",
+    }
+
+    status = status.upper().strip()
+
+    if status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid incident status. Allowed: {sorted(allowed_statuses)}"
+        )
+
+    incident = await db.incidents.find_one(
+        {"id": incident_id},
+        {"_id": 0}
+    )
+
+    if not incident:
+        raise HTTPException(
+            status_code=404,
+            detail="Incident not found."
+        )
+
+    update_fields = {
+        "status": status,
+        "last_updated": datetime.now(timezone.utc).isoformat(),
+    }
+
+    if status == "RESOLVED":
+        update_fields["resolved_at"] = datetime.now(timezone.utc).isoformat()
+
+    updated = await db.incidents.find_one_and_update(
+        {"id": incident_id},
+        {"$set": update_fields},
+        return_document=ReturnDocument.AFTER,
+        projection={"_id": 0}
+    )
+
+    return {
+        "success": True,
+        "incident": updated
+    }
 @api_router.put("/incidents/{incident_id}/resolve")
 async def resolve_incident(incident_id: str):
     incident = await db.incidents.find_one(
