@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from pymongo import ReturnDocument
+from shelter_engine import allocate_shelters_for_zones
 
 ACTIVE_STATUSES = {"ACTIVE", "MONITORING"}
 
@@ -163,6 +164,65 @@ async def update_incident_zone_risk(db, incident):
         })
 
     return updated_zones
+async def reallocate_incident_shelters(db, district):
+    """
+    Reallocate shelters for all zones in a district after
+    incident-driven risk changes.
+    """
+
+    zones = await db.zones.find(
+        {"district": district},
+        {"_id": 0}
+    ).to_list(100)
+
+    shelters = await db.shelters.find(
+        {"district": district},
+        {"_id": 0}
+    ).to_list(100)
+
+    if not zones or not shelters:
+        return {
+            "allocations": {},
+            "updated_zones": [],
+            "reallocation_logs": [],
+        }
+
+    result = allocate_shelters_for_zones(
+        zones,
+        shelters
+    )
+
+    updated_zones = []
+
+    for zid, alloc in result["allocations"].items():
+
+        shelter_id = alloc.get("shelter_id")
+
+        await db.zones.update_one(
+            {"id": zid},
+            {
+                "$set": {
+                    "assigned_shelter_id": shelter_id,
+                    "shelter_allocation_updated_at":
+                        now_iso(),
+                }
+            }
+        )
+
+        updated_zones.append({
+            "zone_id": zid,
+            "shelter_id": shelter_id,
+            "shelter_name": alloc.get("shelter_name"),
+            "allocated_population":
+                alloc.get("allocated_population", 0),
+            "reason": alloc.get("reason"),
+        })
+
+    return {
+        "allocations": result["allocations"],
+        "updated_zones": updated_zones,
+        "reallocation_logs": result["reallocation_logs"],
+    }
 async def process_event(db, alert):
     """
     Create or update a RAKSHA incident from an incoming event.
@@ -220,6 +280,10 @@ async def process_event(db, alert):
                 db,
                 updated
             )
+            shelter_result = await reallocate_incident_shelters(
+                db,
+                event["district"]
+            )
             
             updated["affected_zone_ids"] = [
                 zone["zone_id"]
@@ -239,10 +303,12 @@ async def process_event(db, alert):
                     }
                 )
             
+            
             return {
                 "action": "updated",
                 "incident": updated,
                 "affected_zones": affected_zones,
+                "shelter_reallocation": shelter_result,
             }
 
     # Try to correlate the event with an existing active
@@ -283,6 +349,10 @@ async def process_event(db, alert):
             db,
             updated
         )
+        shelter_result = await reallocate_incident_shelters(
+            db,
+            event["district"]
+        )
         
         updated["affected_zone_ids"] = [
             zone["zone_id"]
@@ -302,10 +372,12 @@ async def process_event(db, alert):
                 }
             )
         
+        
         return {
             "action": "updated",
             "incident": updated,
             "affected_zones": affected_zones,
+            "shelter_reallocation": shelter_result,
         }
 
     # No matching incident → create a new one.
@@ -336,6 +408,10 @@ async def process_event(db, alert):
         db,
         incident
     )
+    shelter_result = await reallocate_incident_shelters(
+        db,
+        event["district"]
+    )
     
     incident["affected_zone_ids"] = [
         zone["zone_id"]
@@ -353,8 +429,10 @@ async def process_event(db, alert):
             }
         )
     
+
     return {
         "action": "created",
         "incident": incident,
         "affected_zones": affected_zones,
+        "shelter_reallocation": shelter_result,
     }
