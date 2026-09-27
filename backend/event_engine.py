@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from pymongo import ReturnDocument
 from shelter_engine import allocate_shelters_for_zones
-
+from routing_engine import evaluate_and_select_safe_route
 ACTIVE_STATUSES = {"ACTIVE", "MONITORING"}
 
 
@@ -217,6 +217,59 @@ async def reallocate_incident_shelters(db, district):
                 alloc.get("allocated_population", 0),
             "reason": alloc.get("reason"),
         })
+        updated_zones = []
+
+        roads = await db.roads.find(
+            {"district": district},
+            {"_id": 0}
+        ).to_list(100)
+        
+        for zid, alloc in result["allocations"].items():
+        
+            shelter_id = alloc.get("shelter_id")
+        
+            await db.zones.update_one(
+                {"id": zid},
+                {
+                    "$set": {
+                        "assigned_shelter_id": shelter_id,
+                        "shelter_allocation_updated_at":
+                            now_iso(),
+                    }
+                }
+            )
+        
+            route_result = None
+        
+            if shelter_id:
+                zone = next(
+                    (z for z in zones if z.get("id") == zid),
+                    None
+                )
+        
+                shelter = next(
+                    (s for s in shelters if s.get("id") == shelter_id),
+                    None
+                )
+        
+                if zone and shelter:
+                    route_result = evaluate_and_select_safe_route(
+                        zone["center_coord"],
+                        shelter["coordinates"],
+                        zone["name"],
+                        shelter["name"],
+                        roads
+                    )
+        
+            updated_zones.append({
+                "zone_id": zid,
+                "shelter_id": shelter_id,
+                "shelter_name": alloc.get("shelter_name"),
+                "allocated_population":
+                    alloc.get("allocated_population", 0),
+                "reason": alloc.get("reason"),
+                "route": route_result,
+            })
 
     return {
         "allocations": result["allocations"],
