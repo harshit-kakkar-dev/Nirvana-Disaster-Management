@@ -1,6 +1,7 @@
 from dotenv import load_dotenv
 from pathlib import Path
 import os
+import asyncio
 import logging
 import uuid
 from datetime import datetime, timezone
@@ -186,7 +187,35 @@ async def startup_db_setup():
                     logger.info(f"Seeded timeline for {district}: {len(docs)}")
     except Exception as e:
         logger.error(f"Error during startup seeding: {e}", exc_info=True)
+async def sachet_background_loop():
+    """
+    Periodically ingest live NDMA SACHET alerts
+    into the RAKSHA incident engine.
+    """
 
+    from sachet_ingestion import ingest_sachet_feed
+
+    while True:
+        try:
+            result = await ingest_sachet_feed(db, limit=20)
+            logger.info(
+                "SACHET automatic ingestion completed: %s",
+                result.get("action")
+            )
+        except Exception as exc:
+            logger.error(
+                "SACHET automatic ingestion failed: %s",
+                exc,
+                exc_info=True
+            )
+
+        await asyncio.sleep(300)
+
+
+@app.on_event("startup")
+async def start_sachet_background_loop():
+    asyncio.create_task(sachet_background_loop())
+    logger.info("SACHET automatic ingestion loop started.")
 # ----------------- AUTHENTICATION -----------------
 
 @api_router.post("/auth/register")
